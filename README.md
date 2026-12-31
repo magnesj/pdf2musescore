@@ -3,6 +3,10 @@
 Turns a PDF of a choir score (scanned or not) into a MuseScore 4 file (`.mscz`), and lists what a
 person should check. It gets most notes right on readable scans; **always proofread the result**.
 
+The notes are recognised by [homr](https://github.com/liebharc/homr) (AGPL-3.0), an optical music
+recognition engine by Christian Liebhardt and contributors. It is not part of this repository:
+`scripts\setup-homr.ps1` installs it.
+
 ## Setup (Windows)
 
 Needs Python 3.13, [uv](https://docs.astral.sh/uv/) and MuseScore 4. An NVIDIA GPU makes it much faster.
