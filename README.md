@@ -7,6 +7,8 @@ The notes are recognised by [homr](https://github.com/liebharc/homr) (AGPL-3.0),
 recognition engine by Christian Liebhardt and contributors. It is not part of this repository:
 `scripts\setup-homr.ps1` installs it.
 
+[`example/`](example/README.md) has a source PDF and the score made from it.
+
 ## Setup (Windows)
 
 Needs Python 3.13, [uv](https://docs.astral.sh/uv/) and MuseScore 4. An NVIDIA GPU makes it much faster.
