@@ -1,3 +1,4 @@
+import pytest
 import json
 
 import pymupdf
@@ -33,3 +34,24 @@ def test_a4_title_and_composer(tmp_path):
     assert root.findtext("defaults/scaling/millimeters") == "7.50"
     assert root.findtext("defaults/page-layout/page-width") == "1120"
     assert [c.text for c in root.iter("credit-words")] == ["Jul", "Kim Arnesen"]
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_forced_breaks_only_when_asked_for(tmp_path, keep):
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        "<score-partwise><part-list/><part><measure>"
+        "<print page-number='2' new-page='yes' new-system='yes'/>"
+        "</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    pdf = tmp_path / "a.pdf"
+    with pymupdf.open() as document:
+        document.new_page()
+        document.save(pdf)
+
+    set_layout(xml, pdf, tmp_path, keep_breaks=keep)
+
+    mark = etree.parse(str(xml)).find(".//print")
+    assert mark.get("page-number") == "2"
+    assert (mark.get("new-page"), mark.get("new-system")) == (("yes", "yes") if keep else (None, None))

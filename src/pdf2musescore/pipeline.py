@@ -74,7 +74,7 @@ def convert(
         finish_parts(musicxml)
         rhythm = fix_rhythm(musicxml)
         fix_words(musicxml)
-        set_layout(musicxml, pdf, omr_dir)
+        set_layout(musicxml, pdf, omr_dir, config.keep_breaks)
         flags += rhythm.flags + check(musicxml) + check_bar_numbers(musicxml, omr_dir)
         bars, complete = bars + rhythm.bars, complete + rhythm.complete
     if bars:

@@ -4,6 +4,9 @@ engine: homr
 # Straighten the pages and even out the paper before recognition.
 cleanup: false
 
+# Force the PDF's line and page breaks in the score. Off, MuseScore reflows freely.
+keep_breaks: false
+
 tools:
   audiveris: 'C:\Program Files\Audiveris\Audiveris.exe'
   # Relative paths start at the project folder. Created by scripts/setup-homr.ps1.

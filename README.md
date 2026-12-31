@@ -40,6 +40,8 @@ A score you have edited by hand is never overwritten: a new run writes `My song.
 Other commands: `check file.musicxml` lists suspicious bars, `synth score.mscz scan.pdf` makes a fake
 scan for testing, and `score` converts the local test set and compares it with its references.
 
+The PDF's line and page breaks are not forced on the score; set `keep_breaks: true` to keep them.
+
 Set `cleanup: true` in the configuration to straighten pages and even out the paper first.
 
 ## What to check in the result

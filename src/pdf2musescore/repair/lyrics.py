@@ -81,6 +81,7 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
     for index, rows in under.items():
         notes = staves[index][1]
         left = notes[0].x - 0.04 * width  # labels stand left of the first note
+        rows = _block(rows)
         verses = [
             s for row in rows
             if len(s := _syllables(row, left, language)) > 1 or len(rows) == 1 and s
@@ -358,6 +359,20 @@ def _rows(words: list) -> list[list]:
                 continue
         rows.append([word])
     return [sorted(row, key=lambda w: w[1]) for row in rows]
+
+
+def _block(rows: list[list]) -> list[list]:
+    """The rows that follow each other closely. Text further down, such as a page
+    footer, is not another verse."""
+    def middle(row):
+        return median((w[2] + w[4]) / 2 for w in row)
+
+    kept = rows[:1]
+    for row in rows[1:]:
+        if middle(row) - middle(kept[-1]) > 2.5 * median(w[4] - w[2] for w in kept[-1]):
+            break
+        kept.append(row)
+    return kept
 
 
 def _unglue(word: list, language: str | None) -> list[list]:

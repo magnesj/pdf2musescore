@@ -24,6 +24,7 @@ class Config:
     homr_gpu: str
     homr_timeout: int
     cleanup: bool = False
+    keep_breaks: bool = False
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -46,4 +47,5 @@ def load_config(path: Path | None = None) -> Config:
         homr_gpu=data["homr"]["gpu"] or "no",
         homr_timeout=data["homr"]["timeout_seconds"],
         cleanup=data.get("cleanup", False),
+        keep_breaks=data.get("keep_breaks", False),
     )

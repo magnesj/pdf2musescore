@@ -2,7 +2,7 @@ import json
 
 import pymupdf
 
-from pdf2musescore.repair.textlayer import use_text_layer
+from pdf2musescore.repair.textlayer import _MUSIC_FONTS, use_text_layer
 
 
 def make(tmp_path, picture=False):
@@ -37,3 +37,9 @@ def test_a_scan_keeps_the_ocr(tmp_path):
     pdf, ocr = make(tmp_path, picture=True)
 
     assert not use_text_layer(pdf, 1, ocr)
+
+
+def test_music_fonts_are_not_text():
+    font = lambda name: _MUSIC_FONTS.search(name)
+    assert all(map(font, ["Emmentaler-20", "Bravura", "Leland", "Opus", "ABCDEF+Maestro"]))
+    assert not any(map(font, ["CenturySchL-Roma", "DejaVuSans", "LelandText", "Opus Text"]))

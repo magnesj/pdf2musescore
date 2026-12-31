@@ -5,6 +5,7 @@ if any, is somebody else's OCR.
 """
 
 import json
+import re
 import unicodedata
 from pathlib import Path
 
@@ -12,6 +13,10 @@ import pymupdf
 
 # Below this many letters a page has no real text layer.
 _MIN_LETTERS = 40
+# Some of these put their symbols on ordinary letters, such as "æ".
+_MUSIC_FONTS = re.compile(
+    r"(?i)(emmentaler|feta|bravura|gonville|petrucci|sonata|maestro|(leland|opus|mscore)(?!.?text))"
+)
 
 
 def use_text_layer(pdf: Path, number: int, ocr: Path) -> bool:
@@ -56,6 +61,8 @@ def _words(page: pymupdf.Page) -> list[tuple]:
         for line in block.get("lines", []):
             word: list = []
             for span in line["spans"]:
+                if _MUSIC_FONTS.search(span["font"]):
+                    continue
                 gap = 0.08 * span["size"]
                 for char in span["chars"]:
                     c, (x0, _, x1, _) = char["c"], char["bbox"]

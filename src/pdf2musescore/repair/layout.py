@@ -15,11 +15,17 @@ _STAFF_MM, _STAFF_TENTHS = 7.0, 40.0  # the size when the scan does not tell
 _MARGIN_MM = 10.0
 
 
-def set_layout(musicxml: Path, pdf: Path, omr_dir: Path) -> None:
+def set_layout(musicxml: Path, pdf: Path, omr_dir: Path, keep_breaks: bool = False) -> None:
     tree = etree.parse(str(musicxml))
     root = tree.getroot()
     with pymupdf.open(pdf) as document:
         size = _page_size(document[0].rect)
+    if not keep_breaks:
+        # Forced breaks stop MuseScore from reflowing the music while it is edited.
+        # The page numbers stay: the report uses them.
+        for mark in root.iter("print"):
+            mark.attrib.pop("new-system", None)
+            mark.attrib.pop("new-page", None)
     staff = _staff_size(omr_dir, size[1])
     width, height = (round(mm / staff * _STAFF_TENTHS) for mm in size)
 

@@ -123,3 +123,21 @@ def test_a_held_syllable_gets_an_extender_line():
 
     assert [e.get("type") for e in part.iter("extend")] == ["start", "stop"]
     assert part.findall(".//note")[2].find("lyric") is None
+
+
+def test_a_page_footer_is_not_another_verse(tmp_path):
+    notes = note(100, 200) + note(200, 200)
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        f"<score-partwise><part id='P1'><measure>{notes}</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    words = [
+        ["one", 80, 270, 120, 290], ["two", 180, 270, 220, 290],
+        ["and", 80, 300, 120, 320], ["more", 180, 300, 220, 320],  # a second verse
+        ["Printed", 80, 390, 140, 410], ["by", 180, 390, 220, 410],  # a footer
+    ]
+    ocr = tmp_path / "a.ocr.json"
+    ocr.write_text(json.dumps({"size": [1000, 2000], "words": words}), encoding="utf-8")
+
+    assert add_lyrics(xml, ocr) == 4
