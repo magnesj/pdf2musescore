@@ -17,7 +17,9 @@ from .flags import Flag
 from .mscz import build_mscz, choose_target, file_hash
 from .repair.layout import set_layout
 from .repair.parts import finish_parts
+from .repair.ranges import clear_range_bar
 from .repair.rhythm import fix_rhythm
+from .repair.tempo import read_tempo, set_tempo
 from .repair.words import fix_words
 from .report import write_report
 
@@ -72,6 +74,12 @@ def convert(
         if musicxml.suffix == ".mxl":  # Audiveris output is left as it is
             continue
         finish_parts(musicxml)
+        if clear_range_bar(musicxml):
+            warnings.append("Bar 1 showed the voice ranges and was left as a rest")
+        first = omr_dir / "homr" / "page-001.ocr.json"
+        if tempo := read_tempo(first, first.with_name("page-001.heads.json")):
+            set_tempo(musicxml, tempo)
+            warnings.append(f"Tempo {tempo} was taken as quarter notes a minute: check it")
         rhythm = fix_rhythm(musicxml)
         fix_words(musicxml)
         set_layout(musicxml, pdf, omr_dir, config.keep_breaks)

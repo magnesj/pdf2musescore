@@ -54,6 +54,7 @@ rehearsal tracks that sing the lyrics, one MP3 per voice (English lyrics only).
 1. homr reads the notes, one page at a time. The pages are then joined.
 2. For scans, the text is read by OCR and placed under the notes by position.
 3. The result is repaired: part names and clefs, bars that do not add up, and misread letters in the lyrics.
+   A bar showing the voice ranges is emptied, and a tempo such as "= 96" is read as quarter notes a minute.
 4. It is checked for notes out of range, large leaps, unknown words and unexpected bar numbers.
 5. MuseScore builds the `.mscz`, and the HTML report is written.
 

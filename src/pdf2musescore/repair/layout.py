@@ -100,8 +100,18 @@ def _composer(omr_dir: Path) -> str:
     width, _ = data["size"]
     spacing = staves[0]["lines"][-1] - staves[0]["lines"][0]
     top = min(s["lines"][0] for s in staves) - 1.5 * spacing
-    words = [w for w in data["words"] if w[4] < top and w[1] > 0.55 * width]
-    lines = [" ".join(w[0] for w in row) for row in _rows(words)]
+    lines = []
+    for row in _rows([w for w in data["words"] if w[4] < top]):
+        # A centred line can reach into the right half: cut at wide gaps and keep
+        # the pieces that start there.
+        pieces: list[list] = []
+        for word in sorted(row, key=lambda w: w[1]):
+            if pieces and word[1] - pieces[-1][-1][3] < 2 * (word[4] - word[2]):
+                pieces[-1].append(word)
+            else:
+                pieces.append([word])
+        right = [w for piece in pieces if piece[0][1] > 0.55 * width for w in piece]
+        lines.append(" ".join(w[0] for w in right))
     return "\n".join(line for line in lines if _is_name(line))[:200]
 
 
