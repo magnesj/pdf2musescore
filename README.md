@@ -46,6 +46,9 @@ The PDF's line and page breaks are not forced on the score; set `keep_breaks: tr
 
 Set `cleanup: true` in the configuration to straighten pages and even out the paper first.
 
+[humanvoices](https://github.com/magnesj/humanvoices) takes the `.mscz` further: it makes choir
+rehearsal tracks that sing the lyrics, one MP3 per voice (English lyrics only).
+
 ## What to check in the result
 
 - Lyrics: they are placed by position. Scans are read by OCR; digital PDFs give their own text.
