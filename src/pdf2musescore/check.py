@@ -1,4 +1,4 @@
-"""Look for signs of misreading in a score (pipeline step 5, milestone M8)."""
+"""Look for signs of misreading in a score."""
 
 from collections import Counter
 from pathlib import Path

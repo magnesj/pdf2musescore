@@ -1,4 +1,4 @@
-"""An HTML page showing what to check, next to the original scan (milestone M8)."""
+"""An HTML page showing what to check, next to the original scan."""
 
 import base64
 import html

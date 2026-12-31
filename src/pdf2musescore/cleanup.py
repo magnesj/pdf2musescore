@@ -1,4 +1,4 @@
-"""Clean scanned pages before recognition (pipeline step 2, milestone M3).
+"""Clean scanned pages before recognition.
 
 Each page is straightened and its paper evened out. Switched on with
 "cleanup: true" in the configuration.

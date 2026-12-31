@@ -1,4 +1,4 @@
-"""Page size and title frame, taken from the PDF (milestone M7)."""
+"""Page size and title frame, taken from the PDF."""
 
 import json
 from pathlib import Path

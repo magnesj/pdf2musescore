@@ -49,12 +49,35 @@ Set `cleanup: true` in the configuration to straighten pages and even out the pa
 [humanvoices](https://github.com/magnesj/humanvoices) takes the `.mscz` further: it makes choir
 rehearsal tracks that sing the lyrics, one MP3 per voice (English lyrics only).
 
+## How it works
+
+1. homr reads the notes, one page at a time. The pages are then joined.
+2. For scans, the text is read by OCR and placed under the notes by position.
+3. The result is repaired: part names and clefs, bars that do not add up, and misread letters in the lyrics.
+4. It is checked for notes out of range, large leaps, unknown words and unexpected bar numbers.
+5. MuseScore builds the `.mscz`, and the HTML report is written.
+
+## Accuracy
+
+Measured on 30 December 2026 against reference scores for 13 choir pieces, vocal parts only:
+
+| | Median | Worst | Best |
+|---|---|---|---|
+| Notes right in pitch and length | 99% | 73% | 100% |
+| Syllables on the right note | 69% | 37% | 93% |
+
+Poor photocopies give the most errors.
+
 ## What to check in the result
 
 - Lyrics: they are placed by position. Scans are read by OCR; digital PDFs give their own text.
 - Bars in the report: a bar that did not add up was filled with hidden rests or trimmed.
 - Which part the music went to, on pages where empty staves are hidden.
 - Chord symbols are not carried over, and dynamics and other markings only partly.
+- Tenor parts: homr does not see the small 8 under a treble clef, so check the clef and octave.
+- Time signatures: 6/8 is sometimes read as 3/4.
+- Faint lines of lyrics may be missing.
+- A title or composer may be wrong, for instance taken from a dedication.
 
 ## Tests
 
@@ -63,4 +86,4 @@ rehearsal tracks that sing the lyrics, one MP3 per voice (English lyrics only).
 ```
 
 The test set for `score` lives in `tests/corpus/` and is not in git (the music is copyrighted).
-`PLAN.md` holds the design, the results and what remains.
+The pieces and their reference files are listed in `tests/corpus/corpus.yaml`.

@@ -1,4 +1,4 @@
-"""Convert every piece of a test corpus and score it (milestone M2).
+"""Convert every piece of a test corpus and score it.
 
 The corpus file lists pieces:
 

@@ -1,4 +1,4 @@
-"""Attach OCR text to homr's notes by position (milestone M6, first version).
+"""Attach OCR text to homr's notes by position.
 
 homr marks every note with its place on the page image ("imgpos" comments) and
 the OCR reads the same image. A line of text belongs to the vocal staff above

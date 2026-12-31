@@ -1,4 +1,4 @@
-"""Name the parts as the PDF does and set them up as such (milestone M4).
+"""Name the parts as the PDF does and set them up as such.
 
 The labels left of the staves are read page by page. Parts without a label get
 one from the staff layout.

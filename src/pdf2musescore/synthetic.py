@@ -1,4 +1,4 @@
-"""Make a fake scan of a score, to get test pieces with exact references (M2).
+"""Make a fake scan of a score, to get test pieces with exact references.
 
 The score is rendered by MuseScore and then damaged the way a photocopy and a
 scanner damage a page: tilt, blur, uneven paper and specks. The same seed gives

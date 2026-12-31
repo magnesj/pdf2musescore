@@ -1,4 +1,4 @@
-"""Make every voice fill its bar (milestone M5).
+"""Make every voice fill its bar.
 
 A short voice is filled with hidden rests and a long one loses trailing rests.
 Every bar that was wrong is flagged, since a rest is a guess: the usual cause is
