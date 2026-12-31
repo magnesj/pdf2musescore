@@ -1,0 +1,36 @@
+# homr reads notes much better, audiveris also reads lyrics.
+engine: homr
+
+# Straighten the pages and even out the paper before recognition.
+cleanup: true
+
+tools:
+  audiveris: 'C:\Program Files\Audiveris\Audiveris.exe'
+  # Relative paths start at the project folder. Created by scripts/setup-homr.ps1.
+  homr_python: '.venv-homr/Scripts/python.exe'
+  musescore: 'C:\Program Files\MuseScore 4\bin\MuseScore4.exe'
+  tessdata: '%APPDATA%\AudiverisLtd\audiveris\config\tessdata'
+
+ocr:
+  language: eng+nor
+  # Traineddata files that "doctor" requires.
+  required: [eng, nor, swe]
+
+homr:
+  gpu: auto  # auto, force or no
+  timeout_seconds: 3600
+
+audiveris:
+  timeout_seconds: 3600
+  # org.audiveris.omr.sheet.ProcessingSwitches.<name>
+  switches:
+    lyrics: true
+    chordNames: true
+    implicitTuplets: true
+    drumNotation: false
+    oneLineStaves: false
+    fourStringTablatures: false
+    sixStringTablatures: false
+
+musescore:
+  timeout_seconds: 600

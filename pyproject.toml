@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pdf2musescore"
+version = "0.1.0"
+description = "Scanned SATB + piano PDF to MuseScore (.mscz)"
+requires-python = ">=3.13"
+dependencies = [
+    "lxml",
+    "music21",
+    "musicdiff",
+    "numpy",
+    "opencv-python",
+    "pymupdf",
+    "pyyaml",
+    "typer",
+    "wordfreq",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+pdf2mscz = "pdf2musescore.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pdf2musescore"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

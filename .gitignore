@@ -1,0 +1,6 @@
+.venv/
+.venv-homr/
+tests/corpus/
+work/
+out/
+__pycache__/
