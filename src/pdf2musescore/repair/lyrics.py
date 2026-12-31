@@ -81,11 +81,14 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
     for index, rows in under.items():
         notes = staves[index][1]
         left = notes[0].x - 0.04 * width  # labels stand left of the first note
-        rows = _block(rows)
-        verses = [
-            s for row in rows
+        sung = [
+            (row, s) for row in rows
             if len(s := _syllables(row, left, language)) > 1 or len(rows) == 1 and s
         ]
+        # Only for a PDF's own text: the OCR misses rows, which leaves gaps too.
+        if data.get("exact"):
+            sung = sung[: len(_block([row for row, _ in sung]))]
+        verses = [s for _, s in sung]
         for verse, syllables in enumerate(verses, 1):
             for syllable, note in _align(syllables, notes, 0.05 * width):
                 _write(note.element, verse, syllable, data.get("exact", False))

@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from lxml import etree
 
 from pdf2musescore.repair.lyrics import _extend, _unglue, add_lyrics
@@ -125,7 +126,8 @@ def test_a_held_syllable_gets_an_extender_line():
     assert part.findall(".//note")[2].find("lyric") is None
 
 
-def test_a_page_footer_is_not_another_verse(tmp_path):
+@pytest.mark.parametrize(("exact", "added"), [(True, 4), (False, 6)])
+def test_a_page_footer_is_not_another_verse(tmp_path, exact, added):
     notes = note(100, 200) + note(200, 200)
     xml = tmp_path / "a.musicxml"
     xml.write_text(
@@ -138,6 +140,25 @@ def test_a_page_footer_is_not_another_verse(tmp_path):
         ["Printed", 80, 390, 140, 410], ["by", 180, 390, 220, 410],  # a footer
     ]
     ocr = tmp_path / "a.ocr.json"
-    ocr.write_text(json.dumps({"size": [1000, 2000], "words": words}), encoding="utf-8")
+    data = {"size": [1000, 4000], "words": words, "exact": exact}
+    ocr.write_text(json.dumps(data), encoding="utf-8")
 
-    assert add_lyrics(xml, ocr) == 4
+    assert add_lyrics(xml, ocr) == added
+
+
+def test_a_chord_row_far_above_does_not_cut_the_lyrics(tmp_path):
+    notes = note(100, 200) + note(200, 200)
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        f"<score-partwise><part id='P1'><measure>{notes}</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    words = [
+        ["C", 80, 230, 100, 250], ["G7", 180, 230, 210, 250],  # chords
+        ["one", 80, 330, 120, 350], ["two", 180, 330, 220, 350],
+    ]
+    data = {"size": [1000, 4000], "words": words, "exact": True}
+    ocr = tmp_path / "a.ocr.json"
+    ocr.write_text(json.dumps(data), encoding="utf-8")
+
+    assert add_lyrics(xml, ocr) == 2
