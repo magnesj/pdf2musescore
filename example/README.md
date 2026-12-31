@@ -10,7 +10,7 @@ The typesetter placed it in the public domain.
 | File | What it is |
 |---|---|
 | `tallis-if-ye-love-me.pdf` | The source PDF, **with the piano reduction on page 2 removed**: the tool would read it as more music |
-| `tallis-if-ye-love-me.mscz` | What `pdf2mscz convert` made of that PDF, not corrected by hand |
+| `tallis-if-ye-love-me.mscz` | What `pdf2mscz convert` made of that PDF, then corrected: "He may" is two words (the PDF hyphenates it in three voices), and the tempo of 70 from the source is added |
 
 ```powershell
 .venv\Scripts\pdf2mscz convert example\tallis-if-ye-love-me.pdf
