@@ -78,8 +78,8 @@ def convert(
             warnings.append("Bar 1 showed the voice ranges and was left as a rest")
         first = omr_dir / "homr" / "page-001.ocr.json"
         if tempo := read_tempo(first, first.with_name("page-001.heads.json")):
-            set_tempo(musicxml, tempo)
-            warnings.append(f"Tempo {tempo} was taken as quarter notes a minute: check it")
+            if beat := set_tempo(musicxml, tempo):
+                warnings.append(f"Tempo {tempo} was taken as {beat} a minute: check it")
         rhythm = fix_rhythm(musicxml)
         fix_words(musicxml)
         set_layout(musicxml, pdf, omr_dir, config.keep_breaks)

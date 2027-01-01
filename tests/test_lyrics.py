@@ -3,7 +3,7 @@ import json
 import pytest
 from lxml import etree
 
-from pdf2musescore.repair.lyrics import _syllables, _extend, _unglue, add_lyrics
+from pdf2musescore.repair.lyrics import _syllables, _extend, _unglue, add_lyrics, _is_chord_row
 
 
 def note(x, y, voice=1, extra="", step="C", duration=1):
@@ -167,3 +167,11 @@ def test_a_chord_row_far_above_does_not_cut_the_lyrics(tmp_path):
 def test_numbered_chords_are_not_sung():
     row = [["Bb7", 10, 0, 40, 10], ["stars", 50, 0, 90, 10], ["Dadd9", 100, 0, 140, 10], ["Am", 150, 0, 170, 10]]
     assert [s.text for s in _syllables(row, 0)] == ["stars", "Am"]
+
+
+def test_a_misread_chord_row_above_the_piano_is_not_lyrics():
+    found = [{"lines": [100, 110, 120, 130, 140]}, {"lines": list(range(300, 400, 10))}]
+    row = [["Cm''", 10, 270, 40, 290], ["Fu", 50, 270, 70, 290], ["Bb7", 90, 270, 120, 290]]
+
+    assert _is_chord_row(row, 280, found)
+    assert not _is_chord_row(row, 170, found)

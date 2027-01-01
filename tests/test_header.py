@@ -67,3 +67,14 @@ def test_a_centred_line_is_not_part_of_the_composer(tmp_path):
         (tmp_path / name).rename(tmp_path / "homr" / name)
 
     assert _composer(tmp_path) == "Ann Example"
+
+
+def test_tempo_in_compound_time_counts_dotted_quarters(tmp_path):
+    xml = score(tmp_path, "<attributes><time><beats>12</beats><beat-type>8</beat-type></time>"
+                          "</attributes>" + whole("C", 4))
+
+    assert set_tempo(xml, 53) == "dotted quarter notes"
+
+    root = etree.parse(str(xml)).getroot()
+    assert root.find(".//sound").get("tempo") == "79.5"
+    assert root.find(".//beat-unit-dot") is not None

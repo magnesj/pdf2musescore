@@ -15,7 +15,7 @@ from lxml import etree
 from .lyrics import _staff_at, _staff_lines
 
 UNNAMED = {"", "Voice", "Piano"}
-_VOICES = ("Descant", "Soprano", "Alto", "Tenor", "Baritone", "Bass")
+_VOICES = ("Solo", "Descant", "Soprano", "Alto", "Tenor", "Baritone", "Bass")
 _LABELS = {
     "Descant": r"(?i:descant|diskant|desc)",
     "Soprano": r"(?i:soprano|sopran|sop)|S",
@@ -24,7 +24,7 @@ _LABELS = {
     "Baritone": r"(?i:baritone|baryton|bariton)|Bar",
     "Bass": r"(?i:bass|bas)|B",
 }
-_SHORT = {"Descant": "D", "Soprano": "S", "Alto": "A", "Tenor": "T", "Baritone": "Bar", "Bass": "B"}
+_SHORT = {"Solo": "Solo", "Descant": "D", "Soprano": "S", "Alto": "A", "Tenor": "T", "Baritone": "Bar", "Bass": "B"}
 
 
 def read_labels(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
@@ -49,6 +49,7 @@ def read_labels(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
             # A label stands level with its staff; a chord symbol stands above it.
             reach = seen["lines"][-1] - seen["lines"][0] if seen else 0.04 * height
             lines.append((part.get("id"), y, reach, min(note.x for note in notes)))
+    lines += _first_system(root, found, lines)
 
     labels: dict[str, set[str]] = {}
     words = data["words"]
@@ -56,7 +57,8 @@ def read_labels(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
         y = (y0 + y1) / 2
         near = [(abs(y - at), part_id) for part_id, at, reach, left in lines
                 if x1 < left and abs(y - at) < reach]
-        if not near or not (voices := voices_in(text)):
+        voices = {"Solo"} if text.strip(" .:").lower() == "solo" else voices_in(text)
+        if not near or not voices:
             continue
         number = _number(text, x1, y, y1 - y0, words)
         labels.setdefault(min(near)[1], set()).update(
@@ -69,6 +71,24 @@ def read_labels(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
         )
     tree.write(str(musicxml), encoding="utf-8", xml_declaration=True)
     return len(labels)
+
+
+def _first_system(root: etree._Element, found: list, lines: list) -> list:
+    """The staves the labels stand beside, also when they hold only rests.
+
+    A staff is placed by its notes, and a song often starts with an introduction
+    where nobody sings. The singing staves above the first piano staff are then
+    taken to be the singing parts in order, if there are as many of them.
+    """
+    staves = sorted(found, key=lambda s: s["lines"][0])
+    piano = next((i for i, s in enumerate(staves) if len(s["lines"]) > 5), None)
+    ids = [p.get("id") for p in root.findall("part") if int(p.findtext(".//staves") or 1) == 1]
+    if not lines or piano != len(ids):
+        return []
+    left = min(line[3] for line in lines)
+    # Labels of two voices stand above and below the middle of their staff.
+    return [(part_id, median(s["lines"]), 1.5 * (s["lines"][-1] - s["lines"][0]), left)
+            for part_id, s in zip(ids, staves)]
 
 
 def _number(label: str, right: float, y: float, height: float, words: list) -> str:

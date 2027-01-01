@@ -53,6 +53,9 @@ def fix_rhythm(musicxml: Path) -> Result:
             wanted = length * bar.divisions
             ends = _voice_ends(bar.element)
             result.bars += 1
+            for voice, end in ends.items():
+                if end < wanted and _whole_bar_rest(bar.element, voice, wanted):
+                    ends[voice] = wanted
             wrong = [voice for voice, end in ends.items() if end != wanted]
             if bar.piano:
                 wrong = [v for v in wrong if ends[v] > wanted or not _filled(bar.element, v, ends, wanted)]
@@ -213,6 +216,31 @@ def _filled(measure: etree._Element, voice: str, ends: dict, wanted: int) -> boo
         return _of_voice(measure, of)[0].findtext("staff") or "1"
 
     return any(end == wanted and staff(other) == staff(voice) for other, end in ends.items())
+
+
+def _whole_bar_rest(measure: etree._Element, voice: str, wanted: float) -> bool:
+    """Make a rest that stands alone in a bar last the whole bar.
+
+    A whole rest stands for a full bar in any time, and is easily read as a
+    shorter one. Returns whether the voice was such a rest.
+    """
+    notes = _of_voice(measure, voice)
+    if len(notes) != 1 or notes[0].find("rest") is None or measure.find("forward") is not None:
+        return False
+    rest = notes[0]
+    if any(n is not rest and n.findtext("staff") == rest.findtext("staff")
+           for n in measure.findall("note")):
+        return False
+    old, new = int(rest.findtext("duration")), int(wanted)
+    rest.find("duration").text = str(new)
+    rest.find("rest").set("measure", "yes")
+    for child in rest.findall("type") + rest.findall("dot"):
+        rest.remove(child)
+    following = rest.getnext()
+    if following is not None and following.tag == "backup":
+        back = following.find("duration")
+        back.text = str(int(back.text) + new - old)
+    return True
 
 
 def _of_voice(measure: etree._Element, voice: str) -> list[etree._Element]:

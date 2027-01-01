@@ -54,7 +54,7 @@ rehearsal tracks that sing the lyrics, one MP3 per voice (English lyrics only).
 1. homr reads the notes, one page at a time. The pages are then joined.
 2. For scans, the text is read by OCR and placed under the notes by position.
 3. The result is repaired: part names and clefs (from the labels, keeping "Sopran 1" and "Sopran 2" apart), a score on two braced staves with nothing else is split into two singing parts, bars that do not add up, and misread letters in the lyrics.
-   A bar showing the voice ranges is emptied, and a tempo such as "= 96" is read as quarter notes a minute.
+   A bar showing the voice ranges is emptied, a lone rest is made to fill its bar, and a tempo such as "= 96" is read as beats a minute: dotted quarters in 6/8, 9/8 and 12/8, otherwise quarter notes.
 4. It is checked for notes out of range, large leaps, unknown words and unexpected bar numbers.
 5. MuseScore builds the `.mscz`, and the HTML report is written.
 
@@ -77,7 +77,8 @@ Poor photocopies give the most errors.
 - Chord symbols are not carried over, and dynamics and other markings only partly.
 - Tenor parts: homr does not see the small 8 under a treble clef, so check the clef and octave.
 - Time signatures: 6/8 is sometimes read as 3/4.
-- Faint lines of lyrics may be missing.
+- Faint lines of lyrics may be missing, and so may one-letter words such as "O".
+- D.S., segno, codas and second endings are often lost: add them in MuseScore.
 - A title or composer may be wrong, for instance taken from a dedication.
 
 ## Tests

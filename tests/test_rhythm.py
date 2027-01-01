@@ -78,3 +78,12 @@ def test_a_broken_triplet_is_repaired(tmp_path):
     assert [n.findtext("duration") for n in first.findall("note")] == ["24", "8", "8", "8"]
     assert [n.findtext("duration") for n in second.findall("note")] == ["36", "12"]
     assert second.find(".//time-modification") is None
+
+
+def test_a_lone_rest_fills_the_bar(tmp_path):
+    xml = score(tmp_path / "a.musicxml", [note(8), note(4, rest=True)], [note(8), note(8)])
+
+    result = fix_rhythm(xml)
+
+    assert durations(xml, 0, 1) == [8]
+    assert result.flags == []

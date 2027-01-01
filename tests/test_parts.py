@@ -116,3 +116,27 @@ def test_a_lone_braced_pair_becomes_two_parts(tmp_path):
     assert [p.findtext(".//clef/sign") for p in parts] == ["G", "F"]
     assert not parts[1].findall(".//backup")
     assert not split_brace(xml)
+
+
+def test_labels_beside_a_silent_first_system(tmp_path):
+    def staff(part_id, y):
+        return (f"<part id='{part_id}'><measure><note><pitch><step>B</step><octave>4</octave></pitch>"
+                f"<!-- imgpos: 500, {y} --></note></measure></part>")
+
+    names = "".join(f"<score-part id='P{i}'><part-name>Voice</part-name></score-part>" for i in (1, 2))
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(f"<score-partwise><part-list>{names}</part-list>" + staff("P1", 900)
+                   + staff("P2", 1100) + "</score-partwise>", encoding="utf-8")
+    ocr, heads = tmp_path / "a.json", tmp_path / "heads.json"
+    ocr.write_text(json.dumps({"size": [1000, 2000], "words": [
+        ["Solo", 50, 130, 200, 150], ["Sopran", 50, 315, 200, 335], ["Alt", 50, 365, 200, 385]]}),
+        encoding="utf-8")
+    heads.write_text(json.dumps([
+        {"lines": [top + 20 * i for i in range(count)], "notes": []}
+        for top, count in ((100, 5), (300, 5), (500, 10))
+    ]), encoding="utf-8")
+
+    assert read_labels(xml, ocr, heads) == 2
+
+    root = etree.parse(str(xml)).getroot()
+    assert [p.findtext("part-name") for p in root.iter("score-part")] == ["Solo", "Soprano Alto"]

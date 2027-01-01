@@ -22,7 +22,7 @@ from .words import EXACT, detect_language
 # Words that stand between staves without being lyrics.
 _DIRECTIONS = set(
     "p pp mp mf f ff sfz fp rit ritard rall poco accel cresc dim decresc tempo "
-    "unis div tutti ped".split()
+    "unis div tutti ped tacet ds dc segno coda".split()
 )
 # Also markings, but words that are sung too: "alt" is Norwegian for "all".
 _AMBIGUOUS = set("a solo sopran soprano alt alto tenor bas bass piano".split())
@@ -76,7 +76,7 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
     for row in _rows(data["words"]):
         y = median((word[2] + word[4]) / 2 for word in row)
         above = [(y - staff[0].y_staff, i) for i, staff in enumerate(staves) if y > staff[0].y_staff]
-        if not above:
+        if not above or _is_chord_row(row, y, found):
             continue
         distance, index = min(above)
         if distance < 0.07 * height:
@@ -105,6 +105,18 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
         _extend(part)
     tree.write(str(musicxml), encoding="utf-8", xml_declaration=True)
     return added
+
+
+def _is_chord_row(row: list, y: float, found: list) -> bool:
+    """Whether a row with chords in it stands nearer the piano than the singers.
+
+    Misread chords ("Fu", "Cm''") would otherwise be taken for a verse.
+    """
+    above = [s["lines"][-1] for s in found if len(s["lines"]) == 5 and s["lines"][-1] < y]
+    below = [s["lines"][0] for s in found if len(s["lines"]) > 5 and s["lines"][0] > y]
+    if not above or not below or min(below) - y >= y - max(above):
+        return False
+    return any(_CHORD.fullmatch(w[0]) or _NUMBERED_CHORD.fullmatch(w[0]) for w in row)
 
 
 @dataclass
