@@ -88,7 +88,8 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
         left = notes[0].x - 0.04 * width  # labels stand left of the first note
         sung = [
             (row, s) for row in rows
-            if len(s := _syllables(row, left, language)) > 1 or len(rows) == 1 and s
+            if len(s := _syllables(row, left, language)) > 1
+            or len(rows) == 1 and s and not _is_stray(s[0])
         ]
         # Only for a PDF's own text: the OCR misses rows, which leaves gaps too.
         if data.get("exact"):
@@ -100,6 +101,7 @@ def add_lyrics(musicxml: Path, ocr: Path, heads: Path | None = None) -> int:
                 added += 1
         if verses:
             texts[index] = verses
+    added += _echo(staves, texts, times, data["words"], 0.05 * width, 0.07 * height, language)
     added += _share(staves, texts, times, height)
     for part in tree.getroot().findall("part"):
         _extend(part)
@@ -119,6 +121,48 @@ def _is_chord_row(row: list, y: float, found: list) -> bool:
     return any(_CHORD.fullmatch(w[0]) or _NUMBERED_CHORD.fullmatch(w[0]) for w in row)
 
 
+def _is_stray(syllable: Syllable) -> bool:
+    """A single letter alone on a line: a flat or another sign misread, not a word."""
+    return len(syllable.text) == 1 and syllable.text.lower() not in ("a", "i", "o", "å")
+
+
+def _echo(staves: list, texts: dict, times: dict, words: list, reach: float,
+          above: float, language: str | None) -> int:
+    """Words printed above a staff for its upper voice, when the lower one repeats them.
+
+    In "Stay, stay" the sopranos hold the word printed above the staff and the altos come
+    in later with the same word below it. Only such repeated words are taken, so chords
+    and directions over the staff are left alone.
+    """
+
+    def plain(text: str) -> str:
+        return re.sub(r"[^\w']", "", text).lower()
+
+    added = 0
+    rows = _rows(words)
+    for index in texts:
+        staff, notes = staves[index]
+        bare = [n for n in notes if n.element.find("lyric") is None]
+        for row in rows:
+            y = median((word[2] + word[4]) / 2 for word in row)
+            if not 0 < staff.y_staff - y < above:
+                continue
+            for syllable in _syllables(row, notes[0].x - reach, language):
+                near = [n for n in bare if abs(n.x - syllable.x) < reach]
+                for note in sorted(near, key=lambda n: abs(n.x - syllable.x)):
+                    bar, onset = times[note.element]
+                    if any(
+                        times[other.element][0] == bar and times[other.element][1] > onset
+                        and plain(other.element.findtext("lyric/text") or "") == plain(syllable.text)
+                        for other in notes
+                    ):
+                        _write(note.element, 1, Syllable(syllable.text, syllable.x), False)
+                        bare.remove(note)
+                        added += 1
+                        break
+    return added
+
+
 @dataclass
 class _Staff:
     y_staff: float
@@ -128,7 +172,8 @@ def _share(staves: list, texts: dict, times: dict, height: int) -> int:
     """Text printed once between two staves belongs to both.
 
     Bar by bar, a staff takes the text of the staff above it when it has none of
-    its own there and both have the same rhythm. Image positions are too rough
+    its own there and sings along: each of its notes starts with one above, and
+    no syllable above falls between or after them. Image positions are too rough
     to tell that, so the notes' places in the bar are compared.
     """
 
@@ -151,7 +196,13 @@ def _share(staves: list, texts: dict, times: dict, height: int) -> int:
         upper = bars(staves[min(above)[1]][1])
         for bar, own in bars(notes).items():
             other = upper.get(bar, {})
-            if own.keys() != other.keys() or any(e.find("lyric") is not None for e in own.values()):
+            if not own.keys() <= other.keys() or any(e.find("lyric") is not None for e in own.values()):
+                continue
+            # Syllables before a later entry are fine; one it has no note for is not.
+            if any(
+                e.find("lyric") is not None and onset not in own and onset > min(own)
+                for onset, e in other.items()
+            ):
                 continue
             for onset, element in own.items():
                 for lyric in other[onset].findall("lyric"):
@@ -454,6 +505,9 @@ def _syllables(row: list, left: float, language: str | None = None) -> list[Syll
             if value.rstrip(",.") in ("00", "0o", "o0"):  # "Oo" read as digits
                 value = "Oo" + value[2:]
             if value in "-–—" and value:
+                # After "Stay," it is the line under a held word, not a hyphen.
+                if found and found[-1].text[-1] in ",.!?;:":
+                    continue
                 joined = True
                 if found:
                     found[-1].after = True

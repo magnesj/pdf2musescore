@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..config import Config
 from ..repair.join import join_pages
+from ..repair.jumps import add_jumps
 from ..repair.lyrics import add_lyrics
 from ..repair.parts import read_labels, split_brace
 from ..repair.textlayer import use_text_layer
@@ -130,6 +131,7 @@ class HomrEngine:
 
         target = out_dir / f"{source.stem}.musicxml"
         warnings += join_pages(pages, target)
+        warnings += add_jumps(target, [kept for _, kept in pages])
         how = "read by OCR" if not from_pdf else "read from the PDF and OCR"
         if from_pdf == len(pages):
             how = "read from the PDF's text"

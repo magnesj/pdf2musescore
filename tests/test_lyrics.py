@@ -175,3 +175,43 @@ def test_a_misread_chord_row_above_the_piano_is_not_lyrics():
 
     assert _is_chord_row(row, 280, found)
     assert not _is_chord_row(row, 170, found)
+
+
+def test_word_above_the_staff_goes_to_the_held_note_when_it_is_repeated(tmp_path):
+    # The upper voice holds a whole note while the lower one comes in later.
+    notes = note(100, 200, duration=4, step="E") + "<backup><duration>4</duration></backup>"
+    notes += "<note><rest/><duration>2</duration><voice>2</voice></note>"
+    notes += note(300, 210, voice=2, duration=2)
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        f"<score-partwise><part><measure>{notes}</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    words = [
+        ["Brass", 90, 140, 130, 160],  # not repeated below: a direction
+        ["Home,", 90, 170, 130, 190],
+        ["home,", 280, 260, 320, 280],
+    ]
+    ocr = tmp_path / "a.ocr.json"
+    ocr.write_text(json.dumps({"size": [1000, 2000], "words": words}), encoding="utf-8")
+
+    assert add_lyrics(xml, ocr) == 2
+    assert [text for text, _ in lyrics_of(xml) if text] == ["Home,", "home,"]
+
+
+def test_a_lone_letter_is_not_a_word(tmp_path):
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        f"<score-partwise><part><measure>{note(100, 200)}</measure></part></score-partwise>",
+        encoding="utf-8",
+    )
+    ocr = tmp_path / "a.ocr.json"
+    ocr.write_text(json.dumps({"size": [1000, 2000], "words": [["b", 90, 260, 110, 280]]}))
+
+    assert add_lyrics(xml, ocr) == 0
+
+
+def test_line_after_punctuation_does_not_join_words():
+    row = [["Stay,-", 0, 0, 60, 10], ["here", 100, 0, 140, 10]]
+
+    assert [(s.before, s.after) for s in _syllables(row, 0)] == [(False, False)] * 2

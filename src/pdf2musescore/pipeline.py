@@ -15,6 +15,7 @@ from .engines.base import OmrEngine
 from .engines.homr_engine import HomrEngine
 from .flags import Flag
 from .mscz import build_mscz, choose_target, file_hash
+from .repair.jumps import set_jumps
 from .repair.layout import set_layout
 from .repair.parts import finish_parts
 from .repair.ranges import clear_range_bar
@@ -107,6 +108,8 @@ def convert(
         # The source hides a staff where it has nothing to do.
         hide = any("fewer staves" in w for w in omr.warnings)
         warnings += build_mscz(musicxml, target, config, hide_empty=hide)
+        if musicxml.suffix != ".mxl":
+            set_jumps(target)
         built[target.name] = file_hash(target)
         scores.append(target)
         # Saved at once: a later failure must not make this score look hand-edited.

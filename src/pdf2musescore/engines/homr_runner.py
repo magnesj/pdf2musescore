@@ -29,19 +29,46 @@ OCR_PARAMS = {
 }
 
 
-def read_text(ocr, image_path):
-    """Save every word as [text, x0, y0, x1, y1]."""
-    result = ocr(image_path, return_word_box=True)
+def boxes(result, dy=0):
+    """The words of an OCR result as [text, x0, y0, x1, y1]."""
     words = []
     for line, confidence in zip(result.word_results or (), result.scores or ()):
         if confidence < 0.6:
             continue
         for text, _, box in line:
             xs, ys = [p[0] for p in box], [p[1] for p in box]
-            words.append([text, *map(int, (min(xs), min(ys), max(xs), max(ys)))])
+            words.append([text, *map(int, (min(xs), min(ys) + dy, max(xs), max(ys) + dy))])
+    return words
+
+
+def above_systems(ocr, image):
+    """Read the strip above each system again.
+
+    Small marks such as "To Coda" are missed when the whole page is read at once.
+    """
+    try:
+        with open(image + ".heads.json", encoding="utf-8") as stream:
+            staves = sorted(json.load(stream), key=lambda s: s["lines"][0])
+    except FileNotFoundError:
+        return []
+    page, words, first = cv2.imread(image), [], True
+    for staff in staves:
+        top, bottom = staff["lines"][0], staff["lines"][-1]
+        if first:
+            start = max(0, int(top - 2.5 * (bottom - top)))
+            if top > start:
+                words += boxes(ocr(page[start:top], return_word_box=True), start)
+        first = len(staff["lines"]) > 5  # a piano's two staves end a system
+    return words
+
+
+def read_text(ocr, image_path):
+    """Save the page's words, and those found above the systems."""
+    words = boxes(ocr(image_path, return_word_box=True))
     height, width = cv2.imread(image_path).shape[:2]
+    found = {"size": [width, height], "words": words, "above": above_systems(ocr, image_path)}
     with open(image_path + ".ocr.json", "w", encoding="utf-8") as stream:
-        json.dump({"size": [width, height], "words": words}, stream, ensure_ascii=False)
+        json.dump(found, stream, ensure_ascii=False)
 
 
 # homr gives up on a whole page when its systems do not fit each other, and then
