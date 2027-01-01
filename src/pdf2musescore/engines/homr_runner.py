@@ -86,7 +86,7 @@ def assign_from_bottom(systems):
             return None
         slots = list(range(first, len(largest)))
         singers = row.count(False)
-        if singers == 1 and largest.count(False) > 2 and not largest[0]:
+        if singers == 1 and largest.count(False) > 1 and not largest[0]:
             slots[0] = 0
         result.append(tuple(slots))
     return result

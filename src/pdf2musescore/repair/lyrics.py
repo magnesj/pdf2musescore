@@ -30,6 +30,11 @@ _AMBIGUOUS = set("a solo sopran soprano alt alto tenor bas bass piano".split())
 _CHORD = re.compile(
     r"[A-G][#b♯♭ﬁﬂ]*(maj|min|m|sus|add|dim|aug|[0-9()])*(/[A-G][#b♯♭ﬁﬂ]*)?|N\.?C\.?"
 )
+# A chord with a number in it (Bb7, Dadd9, A7sus4, G7/C) is never a word, so it
+# can be left out of a row of lyrics. "H" is B in Norwegian and German.
+_NUMBERED_CHORD = re.compile(
+    r"(?=\D*\d)[A-H][#b♯♭ﬁﬂ]*(?:maj|min|m|sus|add|dim|aug|[0-9()#b♯♭+/]|[A-H])*"
+)
 _NOT_LYRICS = re.compile(r"[^A-Za-zÀ-ÖØ-öø-ž0-9 .,;:!?'’\"()\-–—_]")
 
 
@@ -430,7 +435,7 @@ def _syllables(row: list, left: float, language: str | None = None) -> list[Syll
     if all(_CHORD.fullmatch(word[0]) for word in row if word[3] >= left):
         return []
     for text, x0, _, x1, _ in (part for word in row for part in _unglue(word, language)):
-        if x1 < left or not text:
+        if x1 < left or not text or _NUMBERED_CHORD.fullmatch(text):
             continue
         for piece in re.finditer(r"[-–—]|[^-–—\s]+", _NOT_LYRICS.sub("", text)):
             value = piece[0].strip("_")

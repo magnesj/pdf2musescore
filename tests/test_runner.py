@@ -46,3 +46,8 @@ def test_no_alignment_when_the_piano_does_not_match(runner):
 def test_a_lone_singing_staff_goes_to_the_top(runner):
     systems = [system(False, False, False, False, True), system(False, True)]
     assert runner.assign_from_bottom(systems) == [(0, 1, 2, 3, 4), (0, 4)]
+
+
+def test_a_lone_staff_among_two_singing_staves_is_the_melody(runner):
+    systems = [system(False), system(False, False)]
+    assert runner.assign_from_bottom(systems) == [(0,), (0, 1)]

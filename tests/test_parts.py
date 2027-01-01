@@ -1,6 +1,8 @@
+import json
+
 from lxml import etree
 
-from pdf2musescore.repair.parts import finish_parts, voices_in
+from pdf2musescore.repair.parts import finish_parts, read_labels, split_brace, voices_in
 
 
 def test_labels():
@@ -67,3 +69,50 @@ def test_a_missed_label_on_a_shared_staff_is_filled_in(tmp_path):
 
     root = etree.parse(str(xml)).getroot()
     assert [p.findtext("part-name") for p in root.iter("score-part")] == ["Soprano Alto", "Tenor Bass"]
+
+
+def test_numbered_labels_keep_two_sopranos_apart():
+    assert voices_in("S1") == {"Soprano"}
+    assert voices_in("ten") == set()
+
+
+def test_a_label_names_only_the_nearest_staff(tmp_path):
+    def staff(part_id, y):
+        return (f"<part id='{part_id}'><measure><note><pitch><step>B</step><octave>4</octave></pitch>"
+                f"<!-- imgpos: 500, {y} --></note></measure></part>")
+
+    names = "".join(f"<score-part id='P{i}'><part-name>Voice</part-name></score-part>" for i in (1, 2))
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(f"<score-partwise><part-list>{names}</part-list>" + staff("P1", 195)
+                   + staff("P2", 300) + "</score-partwise>", encoding="utf-8")
+    ocr = tmp_path / "a.json"
+    ocr.write_text(json.dumps({"size": [1000, 2000], "words": [
+        ["Sopran", 50, 140, 200, 160], ["1", 210, 140, 220, 160], ["Alt", 50, 290, 200, 310]]}),
+        encoding="utf-8")
+
+    assert read_labels(xml, ocr) == 2
+
+    root = etree.parse(str(xml)).getroot()
+    assert [p.findtext("part-name") for p in root.iter("score-part")] == ["Soprano 1", "Alto"]
+
+
+def test_a_lone_braced_pair_becomes_two_parts(tmp_path):
+    def note(step, staff, extra=""):
+        return (f"<note>{extra}<pitch><step>{step}</step><octave>4</octave></pitch>"
+                f"<duration>4</duration><voice>{staff}</voice><staff>{staff}</staff></note>")
+
+    xml = tmp_path / "a.musicxml"
+    xml.write_text(
+        "<score-partwise><part-list><score-part id='P1'><part-name>Piano</part-name></score-part>"
+        "</part-list><part id='P1'><measure number='1'><attributes><staves>2</staves>"
+        "<clef number='1'><sign>G</sign></clef><clef number='2'><sign>F</sign></clef></attributes>"
+        + note("E", 1) + note("C", 1, "<chord/>") + "<backup><duration>4</duration></backup>"
+        + note("G", 2) + "</measure></part></score-partwise>", encoding="utf-8")
+
+    assert split_brace(xml)
+
+    parts = etree.parse(str(xml)).getroot().findall("part")
+    assert [[n.findtext(".//step") for n in p.iter("note")] for p in parts] == [["E", "C"], ["G"]]
+    assert [p.findtext(".//clef/sign") for p in parts] == ["G", "F"]
+    assert not parts[1].findall(".//backup")
+    assert not split_brace(xml)

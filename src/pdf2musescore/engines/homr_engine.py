@@ -7,12 +7,13 @@ import re
 import shutil
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ..config import Config
 from ..repair.join import join_pages
 from ..repair.lyrics import add_lyrics
-from ..repair.parts import read_labels
+from ..repair.parts import read_labels, split_brace
 from ..repair.textlayer import use_text_layer
 from .base import OmrError, OmrResult
 
@@ -24,6 +25,12 @@ _CPU_FALLBACK = (
     "falling back to CPU",
     "trying to load model on the GPU",
 )
+
+
+def _is_brace(musicxml: Path) -> bool:
+    """Whether a page holds one two-staff part and nothing else."""
+    parts = ET.parse(musicxml).getroot().findall("part")
+    return len(parts) == 1 and parts[0].findtext(".//staves") == "2"
 
 
 class HomrEngine:
@@ -82,15 +89,6 @@ class HomrEngine:
                         heads = Path(detail.strip()).with_suffix(".png.heads.json")
                         if heads.is_file():
                             shutil.copy2(heads, kept.with_suffix(".heads.json"))
-                        from_pdf += use_text_layer(
-                            source, int(number), kept.with_suffix(".ocr.json")
-                        )
-                        lyrics += add_lyrics(
-                            kept,
-                            kept.with_suffix(".ocr.json"),
-                            kept.with_suffix(".heads.json"),
-                        )
-                        read_labels(kept, kept.with_suffix(".ocr.json"))
                     else:
                         warnings.append(f"Page {number}: the text could not be read, no lyrics")
                     pages.append((int(number), kept))
@@ -100,6 +98,19 @@ class HomrEngine:
                     warnings.append(
                         f"PAGE {number} IS MISSING from the score: homr failed ({detail})"
                     )
+
+        # Only once all pages are read is it known whether anyone but a "piano" plays.
+        if pages and all(_is_brace(kept) for _, kept in pages):
+            for _, kept in pages:
+                split_brace(kept)
+            warnings.append("Two braced staves were taken as two singing parts, not as piano")
+        for number, kept in pages:
+            text = kept.with_suffix(".ocr.json")
+            if not text.is_file():
+                continue
+            from_pdf += use_text_layer(source, number, text)
+            lyrics += add_lyrics(kept, text, kept.with_suffix(".heads.json"))
+            read_labels(kept, text, kept.with_suffix(".heads.json"))
 
         for number, how in re.findall(r"^@layout (\d+) (\w+)", run.stdout, re.MULTILINE):
             warnings.append(

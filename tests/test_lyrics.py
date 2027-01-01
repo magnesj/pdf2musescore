@@ -3,7 +3,7 @@ import json
 import pytest
 from lxml import etree
 
-from pdf2musescore.repair.lyrics import _extend, _unglue, add_lyrics
+from pdf2musescore.repair.lyrics import _syllables, _extend, _unglue, add_lyrics
 
 
 def note(x, y, voice=1, extra="", step="C", duration=1):
@@ -162,3 +162,8 @@ def test_a_chord_row_far_above_does_not_cut_the_lyrics(tmp_path):
     ocr.write_text(json.dumps(data), encoding="utf-8")
 
     assert add_lyrics(xml, ocr) == 2
+
+
+def test_numbered_chords_are_not_sung():
+    row = [["Bb7", 10, 0, 40, 10], ["stars", 50, 0, 90, 10], ["Dadd9", 100, 0, 140, 10], ["Am", 150, 0, 170, 10]]
+    assert [s.text for s in _syllables(row, 0)] == ["stars", "Am"]
